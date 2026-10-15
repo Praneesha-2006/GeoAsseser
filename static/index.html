@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>XView2 Damage Assessment</title>
+<style>
+body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    max-width: 1100px;
+    margin: 40px auto;
+    padding: 0 20px;
+    color: #1f2937;
+    background: linear-gradient(135deg, #f8fafc, #eef4ff);
+}
+
+h1 {
+    font-size: 1.8rem;
+    text-align: center;
+    color: #1e3a8a;
+    margin-bottom: 10px;
+}
+
+h2 {
+    font-size: 1.25rem;
+    margin-top: 30px;
+    color: #1e3a8a;
+}
+
+p {
+    color: #4b5563;
+}
+
+.upload-row {
+    display: flex;
+    gap: 20px;
+    margin: 20px 0;
+}
+
+.upload-box {
+    flex: 1;
+    background: #ffffff;
+    border: 2px dashed #3b82f6;
+    border-radius: 14px;
+    padding: 25px;
+    text-align: center;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+    transition: 0.3s ease;
+}
+
+.upload-box:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+}
+
+.upload-box h3 {
+    margin-top: 0;
+    font-size: 1rem;
+    color: #1e3a8a;
+}
+
+input[type="file"] {
+    margin-top: 10px;
+}
+
+button {
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
+    color: white;
+    border: none;
+    padding: 12px 22px;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+button:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 15px rgba(37,99,235,0.3);
+}
+
+button:disabled {
+    background: #93a5c9;
+    cursor: not-allowed;
+}
+
+#reportBtn {
+    background: linear-gradient(135deg, #dc2626, #b91c1c) !important;
+}
+
+#result {
+    margin-top: 30px;
+}
+
+.compare-row {
+    display: flex;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+.compare-col {
+    flex: 1;
+    min-width: 260px;
+}
+
+.compare-col p {
+    text-align: center;
+    font-weight: 600;
+    margin: 10px 0;
+    color: #1e3a8a;
+}
+
+.compare-col img {
+    width: 100%;
+    border-radius: 12px;
+    border: 1px solid #dbeafe;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+}
+
+.legend {
+    background: white;
+    padding: 12px 18px;
+    border-radius: 10px;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+    display: inline-block;
+}
+
+.legend span {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    margin-right: 6px;
+    vertical-align: middle;
+}
+
+.status {
+    color: #475569;
+    font-size: 0.95rem;
+    font-weight: 500;
+}
+
+table {
+    border-collapse: collapse;
+    margin-top: 20px;
+    width: 100%;
+    background: white;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+}
+
+th {
+    background: #2563eb;
+    color: white;
+    padding: 12px;
+    text-align: left;
+}
+
+td {
+    padding: 10px 12px;
+    border-bottom: 1px solid #eef2f7;
+}
+
+tr:hover td {
+    background: #f8fbff;
+}
+
+#mapFrame {
+    width: 100%;
+    height: 500px;
+    border: 1px solid #dbeafe;
+    border-radius: 12px;
+    margin-top: 20px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+}
+
+.warning {
+    background: #fff7e6;
+    border: 1px solid #f0c14b;
+    color: #8a6d00;
+    padding: 12px 16px;
+    border-radius: 8px;
+    margin-top: 15px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+}
+</style>
+</head>
+<body>
+  <h1>🏢 Satellite-Based Building Damage Assessment System</h1>
+  <p>Upload a pre-disaster and post-disaster image pair of the same location to compare and see predicted damage.</p>
+
+  <div class="upload-row">
+    <div class="upload-box">
+      <h3>Pre-disaster image</h3>
+      <input type="file" id="preInput" accept=".tif,.tiff,.png,.jpg,.jpeg">
+    </div>
+    <div class="upload-box">
+      <h3>Post-disaster image</h3>
+      <input type="file" id="postInput" accept=".tif,.tiff,.png,.jpg,.jpeg">
+    </div>
+  </div>
+
+  <button id="predictBtn">Run Damage Assessment</button>
+  <button id="reportBtn" style="background:#c0392b; margin-left:10px; display:none;">Download PDF Report</button>
+  <p class="status" id="status"></p>
+
+  <div class="legend">
+    <span style="background:#00c800"></span> No damage
+    <span style="background:#ccbb00"></span> Minor damage
+    <span style="background:#ff8c00"></span> Major damage
+    <span style="background:#ff0000"></span> Destroyed
+    &nbsp;&nbsp;— ring area reflects damaged area; dots mark building centroids
+  </div>
+
+  <div id="result"></div>
+
+  <script>
+    const preInput = document.getElementById('preInput');
+    const postInput = document.getElementById('postInput');
+    const predictBtn = document.getElementById('predictBtn');
+    const reportBtn = document.getElementById('reportBtn');
+    const statusEl = document.getElementById('status');
+    const resultEl = document.getElementById('result');
+
+    predictBtn.addEventListener('click', async () => {
+      if (!preInput.files.length || !postInput.files.length) {
+        statusEl.textContent = 'Please choose both a pre- and post-disaster image.';
+        return;
+      }
+      predictBtn.disabled = true;
+      reportBtn.style.display = 'none';
+      statusEl.textContent = 'Running model... this may take a few seconds.';
+      resultEl.innerHTML = '';
+
+      const formData = new FormData();
+      formData.append('pre_file', preInput.files[0]);
+      formData.append('post_file', postInput.files[0]);
+
+      try {
+        const res = await fetch('/predict', { method: 'POST', body: formData });
+        if (!res.ok) throw new Error('Server error: ' + res.status);
+        const data = await res.json();
+
+        let tableRows = '';
+        for (const [cls, info] of Object.entries(data.stats)) {
+          tableRows += `<tr><td>${cls}</td><td>${info.pixels}</td><td>${info.percent}%</td></tr>`;
+        }
+
+        const summary = data.summary;
+        resultEl.innerHTML = `
+          <h2>Damage assessment report</h2>
+          <p id="metadata"></p>
+          <p><b>Total buildings: ${summary.total_buildings}</b> · Destroyed: ${summary.destroyed_percent}% · Damaged: ${summary.damaged_percent}%<br>
+          Affected footprint: ${summary.affected_area_m2 === null ? 'Unavailable' : summary.affected_area_m2.toLocaleString() + ' m² (approximate)'}</p>
+          <table><tr><th>Damage class</th><th>Buildings</th></tr>
+          ${Object.entries(summary.counts).map(([name, count]) => `<tr><td>${name}</td><td>${count}</td></tr>`).join('')}</table>
+          <div class="compare-row">
+            <div class="compare-col">
+              <p>Pre-disaster</p>
+              <img src="data:image/png;base64,${data.pre_image}">
+            </div>
+            <div class="compare-col">
+              <p>Post-disaster</p>
+              <img src="data:image/png;base64,${data.post_image}">
+            </div>
+            <div class="compare-col">
+              <p>Predicted damage</p>
+              <img src="data:image/png;base64,${data.overlay_image}">
+            </div>
+          </div>
+          <table>
+            <tr><th>Class</th><th>Pixels</th><th>% of image</th></tr>
+            ${tableRows}
+          </table>
+        `;
+
+        document.getElementById('metadata').textContent = `Generated: ${data.generated_at} | ` +
+          Object.entries(data.metadata).map(([name, info]) => `${name}: ${info.filename} · Source: ${info.source} · Capture: ${info.capture_date}`).join(' | ');
+        resultEl.insertAdjacentHTML('beforeend', '<h2>Road accessibility</h2><p id="roads"></p>');
+        document.getElementById('roads').textContent = data.road_accessibility;
+        if (data.has_geo) {
+          const classColors = {
+            'no-damage': '#0a0', 'minor-damage': '#a90', 'major-damage': '#d97706', 'destroyed': '#c00'
+          };
+          let locRows = '';
+          data.locations.forEach(loc => {
+            const c = classColors[loc.class_name] || '#555';
+            locRows += `<tr><td style="color:${c}">${loc.class_name}</td><td>${loc.lat.toFixed(6)}</td><td>${loc.lon.toFixed(6)}</td><td>${loc.area_m2.toLocaleString()}</td><td>${loc.damaged_area_m2.toLocaleString()} (${loc.damaged_percent}%)</td><td>${loc.radius_m.toFixed(2)}</td><td><a href="${data.map_url}?lat=${loc.lat}&lon=${loc.lon}" target="_blank" rel="noopener">View on map</a></td></tr>`;
+          });
+          const locTable = locRows
+            ? `<table><tr><th>Damage type</th><th>Latitude</th><th>Longitude</th><th>Building area (m²)</th><th>Damaged area (m²)</th><th>Damage radius (m)</th><th>Damage map</th></tr>${locRows}</table>`
+            : '<p class="status">No buildings detected in this image.</p>';
+
+          resultEl.innerHTML += `
+            <h2>Rescue map</h2><p><a href="${data.map_url}" target="_blank" rel="noopener">View on map</a></p>
+            <iframe id="mapFrame" srcdoc="${data.map_html.replace(/"/g, '&quot;')}"></iframe>
+            ${locTable}
+          `;
+        } else {
+          resultEl.innerHTML += `
+            <p class="warning">This image has no embedded geographic coordinates (CRS),
+            so a rescue map can't be generated. Upload the original .tif files
+            (not a converted png/jpg) to get real-world building locations.</p>
+          `;
+        }
+
+        statusEl.textContent = 'Done.';
+        reportBtn.style.display = 'inline-block';
+      } catch (err) {
+        statusEl.textContent = 'Error: ' + err.message;
+      } finally {
+        predictBtn.disabled = false;
+      }
+    });
+
+    reportBtn.addEventListener('click', async () => {
+      reportBtn.disabled = true;
+      statusEl.textContent = 'Generating PDF report...';
+
+      const formData = new FormData();
+      formData.append('pre_file', preInput.files[0]);
+      formData.append('post_file', postInput.files[0]);
+
+      try {
+        const res = await fetch('/report', { method: 'POST', body: formData });
+        if (!res.ok) throw new Error('Server error: ' + res.status);
+        const blob = await res.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'damage_report.pdf';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.URL.revokeObjectURL(url);
+        statusEl.textContent = 'Report downloaded.';
+      } catch (err) {
+        statusEl.textContent = 'Error generating report: ' + err.message;
+      } finally {
+        reportBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

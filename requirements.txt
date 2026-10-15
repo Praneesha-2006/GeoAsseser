@@ -1,0 +1,13 @@
+fastapi
+uvicorn[standard]
+python-multipart
+torch
+segmentation-models-pytorch
+rasterio
+pillow
+numpy
+scikit-image
+scipy
+folium
+reportlab
+matplotlib

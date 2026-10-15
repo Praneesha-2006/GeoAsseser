@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+tmp/
+generated_maps/
+.venv/
+venv/
+.env
+*.pth
