@@ -4,6 +4,7 @@ import uuid
 import base64
 import math
 from datetime import datetime
+from pathlib import Path
 import numpy as np
 import torch
 import segmentation_models_pytorch as smp
@@ -37,11 +38,13 @@ from reportlab.platypus import (
 # ------------------------------------------------------------------
 # Config
 # ------------------------------------------------------------------
-DAMAGE_MODEL_PATH = "best_model_final.pth"           # Stage 2 — 5-class damage classification (post-disaster image)
-LOCALIZATION_MODEL_PATH = "best_building_localization.pth"  # Stage 1 — binary building mask (pre-disaster image)
+BASE_DIR = Path(__file__).resolve().parent
+
+DAMAGE_MODEL_PATH = str(BASE_DIR / "models" / "damage_model.pth")           # Stage 2 — 5-class damage classification (post-disaster image)
+LOCALIZATION_MODEL_PATH = str(BASE_DIR / "models" / "building_localization.pth")  # Stage 1 — binary building mask (pre-disaster image)
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-MAPS_DIR = "generated_maps"  # saved interactive folium maps, served back via /map/{id}
+MAPS_DIR = str(BASE_DIR.parent / "generated_maps")  # saved interactive folium maps, served back via /map/{id}
 os.makedirs(MAPS_DIR, exist_ok=True)
 
 CLASS_NAMES = ["background", "no-damage", "minor-damage", "major-damage", "destroyed"]
@@ -894,4 +897,4 @@ async def report(request: Request, pre_file: UploadFile = File(...), post_file: 
 
 # Serve the frontend (index.html + assets) at the root path.
 # Must be mounted last so it doesn't shadow the /predict route above.
-app.mount("/", StaticFiles(directory="static", html=True), name="static")
+app.mount("/", StaticFiles(directory=str(BASE_DIR.parent / "static"), html=True), name="static")
